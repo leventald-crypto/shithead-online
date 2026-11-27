@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shithead Online</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --card-bg: #ffffff;
+      --card-back: #1d4ed8;
+      --red-suit: #dc2626;
+      --black-suit: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e293b, var(--bg));
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: rgba(15, 23, 42, 0.85);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.4px;
+    }
+
+    .room-badge {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+    }
+
+    main {
+      flex: 1;
+      padding: 14px;
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-box {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--accent);
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: var(--panel-2);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: #475569;
+    }
+
+    button.warn {
+      background: var(--warn);
+      color: #0f172a;
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    .status-banner {
+      background: rgba(15, 23, 42, 0.75);
+      border-right: 4px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+
+    .players-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .player-chip {
+      background: var(--bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .player-chip.turn {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .player-name {
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .player-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .table-zone {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      min-height: 150px;
+      background: radial-gradient(circle, rgba(22, 101, 52, 0.35), rgba(15, 23, 42, 0.6));
+      border-radius: 16px;
+      padding: 16px;
+      flex-wrap: wrap;
+    }
+
+    .stack-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .playing-card {
+      width: 68px;
+      height: 98px;
+      border-radius: 10px;
+      background: var(--card-bg);
+      color: var(--black-suit);
+      border: 2px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px;
+      font-weight: 800;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+      position: relative;
+    }
+
+    .playing-card.red {
+      color: var(--red-suit);
+    }
+
+    .playing-card.back {
+      background: repeating-linear-gradient(
+        45deg,
+        #1e3a8a,
+        #1e3a8a 6px,
+        #1d4ed8 6px,
+        #1d4ed8 12px
+      );
+      border-color: #93c5fd;
+      color: #fff;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .playing-card.selected {
+      transform: translateY(-10px);
+      border-color: var(--warn);
+      box-shadow: 0 12px 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .card-corner {
+      font-size: 0.9rem;
+      line-height: 1;
+    }
+
+    .card-center {
+      font-size: 1.45rem;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .card-sub {
+      font-size: 0.65rem;
+      text-align: center;
+      color: #475569;
+    }
+
+    .cards-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      min-height: 106px;
+    }
+
+    .zone-title {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .error-toast {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Shithead Online</div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span id="connStatus" class="room-badge">מתחבר...</span>
+      <span id="roomBadge" class="room-badge hidden"></span>
+    </div>
+  </header>
+
+  <main>
+    <div id="errorBox" class="error-toast hidden"></div>
+
+    <!-- מסך כניסה / יצירת חדר -->
+    <section id="lobbyScreen" class="card-box">
+      <div class="lobby-grid">
+        <div>
+          <h3>יצירת חדר חדש</h3>
+          <label for="createName">השם שלך</label>
+          <input id="createName" type="text" maxlength="20" placeholder="למשל: דוד" />
+
+          <label for="maxPlayers">מספר שחקנים מקסימלי</label>
+          <select id="maxPlayers">
+            <option value="2">2 שחקנים</option>
+            <option value="3">3 שחקנים</option>
+            <option value="4" selected>4 שחקנים</option>
+          </select>
+
+          <button id="createRoomBtn" style="width:100%;">צור חדר וקבל קוד</button>
+        </div>
+
+        <div>
+          <h3>הצטרפות לחדר קיים</h3>
+          <label for="joinName">השם שלך</label>
+          <input id="joinName" type="text" maxlength="20" placeholder="למשל: שחקן 2" />
+
+          <label for="roomCodeInput">קוד חדר</label>
+          <input id="roomCodeInput" type="text" maxlength="12" placeholder="SHIT-1234" style="text-transform:uppercase;" />
+
+          <button id="joinRoomBtn" class="secondary" style="width:100%;">הצטרף לחדר</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- חדר המתנה לפני תחילת משחק -->
+    <section id="waitingScreen" class="card-box hidden">
+      <h3 style="margin-top:0;">חדר המתנה</h3>
+      <p style="color:var(--muted); margin-top:4px;">
+        שתף את קוד החדר עם החברים: <strong id="displayRoomCode" style="color:#fff;"></strong>
+      </p>
+      <div id="waitingPlayers" class="players-bar" style="margin-bottom:14px;"></div>
+      <div class="actions-row">
+        <button id="startGameBtn" class="hidden">התחל משחק</button>
+        <span id="waitingHint" style="color:var(--muted); font-size:0.9rem;">ממתין ליוצר החדר שיתחיל את המשחק...</span>
+      </div>
+    </section>
+
+    <!-- לוח המשחק הפעיל -->
+    <section id="gameScreen" class="card-box hidden">
+      <div id="gameMessage" class="status-banner" style="margin-bottom:12px;"></div>
+      <div id="gamePlayers" class="players-bar" style="margin-bottom:14px;"></div>
+
+      <div class="table-zone" style="margin-bottom:14px;">
+        <div class="stack-slot">
+          <div id="deckVisual" class="playing-card back"></div>
+          <span>קופה: <strong id="deckCount">0</strong></span>
+        </div>
+
+        <div class="stack-slot">
+          <div id="pileVisual"></div>
+          <span>ערימה: <strong id="pileCount">0</strong></span>
+        </div>
+
+        <div class="stack-slot">
+          <div class="playing-card back" style="opacity:0.55;">🔥</div>
+          <span>נשרפו: <strong id="discardCount">0</strong></span>
+        </div>
+      </div>
+
+      <!-- קלפים גלויים ועיוורים של השחקן -->
+      <div class="lobby-grid" style="margin-bottom:12px;">
+        <div>
+          <div class="zone-title">קלפים גלויים (Face-up)</div>
+          <div id="faceUpCards" class="cards-row"></div>
+        </div>
+        <div>
+          <div class="zone-title">קלפים עיוורים (Blind)</div>
+          <div id="blindCards" class="cards-row"></div>
+        </div>
+      </div>
+
+      <!-- יד השחקן -->
+      <div>
+        <div class="zone-title">הקלפים ביד שלך</div>
+        <div id="handCards" class="cards-row"></div>
+      </div>
+
+      <div id="jokerRankBox" class="hidden" style="margin-top:10px;">
+        <label for="declaredRankSelect">בחר ערך מוצהר לג'וקר:</label>
+        <select id="declaredRankSelect" style="max-width:220px; margin-bottom:0;">
+          <option value="A">אס (A)</option>
+          <option value="K">מלך (K)</option>
+          <option value="Q">מלכה (Q)</option>
+          <option value="J">נסיך (J)</option>
+          <option value="10">10 (שורף)</option>
+          <option value="9">9</option>
+          <option value="8">8 (דילוג)</option>
+          <option value="7">7 (מתחת ל-7)</option>
+          <option value="6">6</option>
+          <option value="5">5</option>
+          <option value="4">4</option>
+          <option value="3">3 (שקוף)</option>
+          <option value="2">2 (מאפס)</option>
+        </select>
+      </div>
+
+      <div class="actions-row">
+        <button id="playSelectedBtn" disabled>שחק קלפים נבחרים</button>
+        <button id="pickUpBtn" class="danger">אסוף ערימה</button>
+        <button id="clearSelectionBtn" class="secondary">נקה בחירה</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SUIT_SYMBOLS = {
+      spades: '♠',
+      hearts: '♥',
+      diamonds: '♦',
+      clubs: '♣',
+      joker: '★'
+    };
+
+    const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${wsProtocol}//${location.host}`;
+    let ws;
+    let state = null;
+    let selectedCardIds = new Set();
+    let selectedBlindIndex = null;
+
+    const el = (id) => document.getElementById(id);
+
+    function showError(msg) {
+      const box = el('errorBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(showError._t);
+      showError._t = setTimeout(() => box.classList.add('hidden'), 4500);
+    }
+
+    function connect() {
+      ws = new WebSocket(wsUrl);
+
+      ws.addEventListener('open', () => {
+        el('connStatus').textContent = 'מחובר לשרת';
+        el('connStatus').style.borderColor = '#22c55e';
+      });
+
+      ws.addEventListener('close', () => {
+        el('connStatus').textContent = 'מנותק — מנסה להתחבר...';
+        el('connStatus').style.borderColor = '#ef4444';
+        setTimeout(connect, 2000);
+      });
+
+      ws.addEventListener('message', (event) => {
+        let data;
+        try {
+          data = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+        if (data.type === 'ERROR') {
+          showError(data.message);
+          return;
+        }
+        if (data.type === 'ROOM_STATE') {
+          state = data;
+          render();
+        }
+      });
+    }
+
+    function sendMsg(payload) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        showError('אין חיבור פעיל לשרת כרגע.');
+        return;
+      }
+      ws.send(JSON.stringify(payload));
+    }
+
+    function createCardElement(card, { selectable = false, selected = false, faceDown = false, onClick = null } = {}) {
+      const div = document.createElement('div');
+      if (faceDown) {
+        div.className = 'playing-card back' + (selected ? ' selected' : '');
+        div.textContent = '♠';
+        if (onClick) div.addEventListener('click', onClick);
+        return div;
+      }
+
+      const isRed = card.suit === 'hearts' || card.suit === 'diamonds';
+      div.className = `playing-card ${isRed ? 'red' : ''} ${selected ? 'selected' : ''}`;
+      const symbol = SUIT_SYMBOLS[card.suit] || '';
+      const rankText = card.isJoker ? 'JOKER' : card.rank;
+
+      div.innerHTML = `
+        <div class="card-corner">${rankText} ${symbol}</div>
+        <div class="card-center">${symbol}</div>
+        <div class="card-sub">${card.isJoker ? 'ג׳וקר' : rankText}</div>
+      `;
+
+      if (selectable && onClick) {
+        div.addEventListener('click', onClick);
+      }
+      return div;
+    }
+
+    function toggleCardSelection(card) {
+      if (selectedBlindIndex !== null) {
+        selectedBlindIndex = null;
+        selectedCardIds.clear();
+      }
+      if (selectedCardIds.has(card.id)) {
+        selectedCardIds.delete(card.id);
+      } else {
+        // מאפשר בחירה מרובה רק של קלפים בעלי אותו rank
+        if (selectedCardIds.size > 0 && state) {
+          const me = state.players.find(p => p.id === state.youId);
+          const pool = [...(me?.hand || []), ...(me?.faceUp || [])];
+          const firstSelected = pool.find(c => selectedCardIds.has(c.id));
+          if (firstSelected && firstSelected.rank !== card.rank) {
+            selectedCardIds.clear();
+          }
+        }
+        selectedCardIds.add(card.id);
+      }
+      updateSelectionUI();
+      renderZones();
+    }
+
+    function selectBlindCard(idx) {
+      selectedCardIds.clear();
+      selectedBlindIndex = selectedBlindIndex === idx ? null : idx;
+      updateSelectionUI();
+      renderZones();
+    }
+
+    function updateSelectionUI() {
+      const hasSelection = selectedCardIds.size > 0 || selectedBlindIndex !== null;
+      el('playSelectedBtn').disabled = !hasSelection;
+
+      let showJokerPicker = false;
+      if (state && selectedCardIds.size > 0) {
+        const me = state.players.find(p => p.id === state.youId);
+        const pool = [...(me?.hand || []), ...(me?.faceUp || [])];
+        showJokerPicker = pool.some(c => selectedCardIds.has(c.id) && c.isJoker);
+      }
+      el('jokerRankBox').classList.toggle('hidden', !showJokerPicker);
+    }
+
+    function renderPlayersList(containerId) {
+      const box = el(containerId);
+      box.innerHTML = '';
+      for (const p of state.players) {
+        const chip = document.createElement('div');
+        const isTurn = state.started && state.turnPlayerId === p.id;
+        chip.className = 'player-chip' + (isTurn ? ' turn' : '');
+        const tags = [
+          p.isHost ? 'מארח' : '',
+          p.id === state.youId ? 'אתה' : '',
+          !p.connected ? 'מנותק' : '',
+          p.finished ? 'סיים!' : ''
+        ].filter(Boolean).join(' · ');
+
+        chip.innerHTML = `
+          <div class="player-name">
+            <span>${p.name}</span>
+            <span style="font-size:0.75rem; color:${isTurn ? '#22c55e' : '#94a3b8'};">${isTurn ? 'תורו' : ''}</span>
+          </div>
+          <div class="player-meta">${tags || 'שחקן'}</div>
+          ${state.started ? `<div class="player-meta">יד: ${p.handCount} · גלויים: ${p.faceUp.length} · עיוורים: ${p.blindCount}</div>` : ''}
+        `;
+        box.appendChild(chip);
+      }
+    }
+
+    function renderZones() {
+      const me = state.players.find(p => p.id === state.youId);
+      if (!me) return;
+
+      const faceUpBox = el('faceUpCards');
+      faceUpBox.innerHTML = '';
+      for (const c of me.faceUp) {
+        const canSelectFromFaceUp = me.hand.length === 0;
+        faceUpBox.appendChild(createCardElement(c, {
+          selectable: canSelectFromFaceUp,
+          selected: selectedCardIds.has(c.id),
+          onClick: () => toggleCardSelection(c)
+        }));
+      }
+
+      const blindBox = el('blindCards');
+      blindBox.innerHTML = '';
+      const canSelectFromBlind = me.hand.length === 0 && me.faceUp.length === 0;
+      for (let i = 0; i < me.blindCount; i++) {
+        blindBox.appendChild(createCardElement(null, {
+          faceDown: true,
+          selectable: canSelectFromBlind,
+          selected: selectedBlindIndex === i,
+          onClick: () => selectBlindCard(i)
+        }));
+      }
+
+      const handBox = el('handCards');
+      handBox.innerHTML = '';
+      for (const c of me.hand) {
+        handBox.appendChild(createCardElement(c, {
+          selectable: true,
+          selected: selectedCardIds.has(c.id),
+          onClick: () => toggleCardSelection(c)
+        }));
+      }
+    }
+
+    function render() {
+      if (!state) return;
+
+      el('roomBadge').textContent = `חדר: ${state.code}`;
+      el('roomBadge').classList.remove('hidden');
+
+      if (!state.started) {
+        el('lobbyScreen').classList.add('hidden');
+        el('gameScreen').classList.add('hidden');
+        el('waitingScreen').classList.remove('hidden');
+        el('displayRoomCode').textContent = state.code;
+        renderPlayersList('waitingPlayers');
+
+        const me = state.players.find(p => p.id === state.youId);
+        const isHost = me && me.isHost;
+        el('startGameBtn').classList.toggle('hidden', !isHost);
+        el('startGameBtn').disabled = state.players.length < 2;
+        el('waitingHint').textContent = isHost
+          ? (state.players.length < 2 ? 'נדרשים לפחות 2 שחקנים כדי להתחיל.' : 'אפשר להתחיל את המשחק!')
+          : 'ממתין ליוצר החדר שיתחיל את המשחק...';
+        return;
+      }
+
+      el('lobbyScreen').classList.add('hidden');
+      el('waitingScreen').classList.add('hidden');
+      el('gameScreen').classList.remove('hidden');
+
+      el('gameMessage').textContent = state.message || '';
+      el('deckCount').textContent = state.deckCount;
+      el('pileCount').textContent = state.pile.length;
+      el('discardCount').textContent = state.discardCount;
+
+      const pileVisual = el('pileVisual');
+      pileVisual.innerHTML = '';
+      if (state.pile.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'playing-card';
+        empty.style.opacity = '0.25';
+        empty.style.borderStyle = 'dashed';
+        empty.innerHTML = '<div class="card-center" style="margin:auto; font-size:0.9rem;">ריק</div>';
+        pileVisual.appendChild(empty);
+      } else {
+        const topEntry = state.pile[state.pile.length - 1];
+        pileVisual.appendChild(createCardElement(topEntry.card));
+      }
+
+      renderPlayersList('gamePlayers');
+      renderZones();
+      updateSelectionUI();
+    }
+
+    el('createRoomBtn').addEventListener('click', () => {
+      sendMsg({
+        type: 'CREATE_ROOM',
+        name: el('createName').value.trim() || 'שחקן 1',
+        maxPlayers: Number(el('maxPlayers').value)
+      });
+    });
+
+    el('joinRoomBtn').addEventListener('click', () => {
+      const code = el('roomCodeInput').value.trim().toUpperCase();
+      if (!code) return showError('הזן קוד חדר.');
+      sendMsg({
+        type: 'JOIN_ROOM',
+        name: el('joinName').value.trim() || 'שחקן',
+        code
+      });
+    });
+
+    el('startGameBtn').addEventListener('click', () => {
+      sendMsg({ type: 'START_GAME' });
+    });
+
+    el('clearSelectionBtn').addEventListener('click', () => {
+      selectedCardIds.clear();
+      selectedBlindIndex = null;
+      updateSelectionUI();
+      renderZones();
+    });
+
+    el('playSelectedBtn').addEventListener('click', () => {
+      if (!state) return;
+      const me = state.players.find(p => p.id === state.youId);
+      if (!me) return;
+
+      const showJokerPicker = !el('jokerRankBox').classList.contains('hidden');
+      const declaredRank = showJokerPicker ? el('declaredRankSelect').value : null;
+
+      if (selectedBlindIndex !== null) {
+        const blindCard = me.blind[selectedBlindIndex];
+        if (!blindCard) return;
+        sendMsg({
+          type: 'PLAY_CARDS',
+          cardIds: [blindCard.id],
+          blindIndex: selectedBlindIndex,
+          declaredRank
+        });
+        selectedBlindIndex = null;
+        updateSelectionUI();
+        return;
+      }
+
+      if (selectedCardIds.size > 0) {
+        sendMsg({
+          type: 'PLAY_CARDS',
+          cardIds: Array.from(selectedCardIds),
+          declaredRank
+        });
+        selectedCardIds.clear();
+        updateSelectionUI();
+      }
+    });
+
+    el('pickUpBtn').addEventListener('click', () => {
+      selectedCardIds.clear();
+      selectedBlindIndex = null;
+      updateSelectionUI();
+      sendMsg({ type: 'PICK_UP_PILE' });
+    });
+
+    connect();
+  </script>
+</body>
+</html>
