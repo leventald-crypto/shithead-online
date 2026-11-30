@@ -159,6 +159,11 @@ html,body,button,input{font-family:Assistant,Heebo,system-ui,sans-serif}
 #trayCards .card{--w:clamp(46px,13.5vw,68px);cursor:pointer}
 #overMsg .ttl{font-family:Heebo,sans-serif}
 #cnt{display:flex;gap:6px}#cnt[hidden]{display:none}
+#room{align-items:center;gap:8px;padding:8px;overflow-y:auto}
+#chatLog{height:110px;overflow-y:auto;text-align:right;font-size:13px;line-height:1.45}
+.seatc{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 8px;border:1px solid #f2c14e33;border-radius:12px;margin-bottom:4px;font-size:14px}
+.seatc .l{display:flex;align-items:center;gap:6px}
+.seatc button,#chatQ button{padding:.2em .7em;font-size:12px}
 .rr{display:flex;align-items:center;gap:6px;font-size:13px;justify-content:center}</style><script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
 <body>
 <div id="intro"><div id="fan"><div class="ic" style="--a:-40deg;animation-delay:.05s">A♠</div><div class="ic" style="--a:-20deg;animation-delay:.15s;color:#b3122b">K♥</div><div class="ic" style="--a:0deg;animation-delay:.25s;color:#7a1fa2">★</div><div class="ic" style="--a:20deg;animation-delay:.35s;color:#b3122b">Q♦</div><div class="ic" style="--a:40deg;animation-delay:.45s">J♣</div></div><div class="badge logo">SHIT HEAD</div><div class="sk">לחץ לדילוג</div></div>
@@ -181,6 +186,18 @@ html,body,button,input{font-family:Assistant,Heebo,system-ui,sans-serif}
   <button class="alt" id="rulesLobby">חוקי המשחק</button><button class="alt" id="setLobby">הגדרות</button>
 </section>
 
+<section id="room" class="screen">
+  <div class="badge" style="margin-top:8px;align-self:center">חדר <span id="rmCode"></span></div>
+  <div id="rmHostBox" class="panel" hidden>
+    <div class="row"><button id="shWa">וואטסאפ</button><button id="shSms" class="alt">SMS</button><button id="shNat" class="alt">שתף</button><button id="shCp" class="alt">העתק קישור</button></div>
+    <input id="rmLink" readonly style="font-size:12px"><div id="rmQR" style="display:flex;justify-content:center"></div>
+    <div class="row"><span class="small">מספר שחקנים:</span><span id="rmN" class="row"></span></div>
+  </div>
+  <div class="panel"><div id="rmStat" class="small" style="font-weight:700"></div><div id="rmSeats"></div><div id="rmBan"></div></div>
+  <div class="panel"><div id="chatLog"></div><div id="chatQ" class="row"></div><div class="row"><input id="chatIn" maxlength="140" placeholder="הודעה…" style="flex:1"><button id="chatSend">שלח</button></div></div>
+  <div class="row"><button id="rmStart">התחל משחק</button><button id="rmLeave" class="alt">יציאה</button></div>
+  <div id="rmNote" class="small" style="padding-bottom:10px"></div>
+</section>
 <section id="game" class="screen">
   <div id="top"><span class="badge">SHIT HEAD</span><span id="info"></span><button class="alt" id="muteBtn" aria-label="השתקה">🔊</button><button class="alt" id="logBtn" aria-label="יומן">📜</button><button class="alt" id="setBtn" aria-label="הגדרות">⚙</button><button class="alt" id="rulesBtn">חוקים</button><button class="alt" id="quitBtn">יציאה</button></div>
   <div id="table">
@@ -381,7 +398,7 @@ function toggleSel(id){
   if(!myTurn()&&!(S.win&&cutInfo(S.players[0])))return;
   const h=S.players[0],c=srcOf(h).concat(comboRank(h)?h.faceUpCards:[]).find(x=>x.id===id);if(!c)return;if(h.faceUpCards.includes(c)&&phaseOf(h)==='hand'&&comboRank(h)!=='ANY'&&c.rank!==comboRank(h))return;
   if(S.sel.includes(id))S.sel=S.sel.filter(x=>x!==id);
-  else{const cur=selCards();S.sel=(cur.length&&(cur[0].rank===c.rank||(comboRank(h)&&(c.rank==='JOKER'||cur.some(x=>x.rank==='JOKER')))))?S.sel.concat(id):[id]}
+  else{const cur=selCards();S.sel=(cur.length&&(cur[0].rank===c.rank||(c.rank==='JOKER'||cur.some(x=>x.rank==='JOKER'))))?S.sel.concat(id):[id]}
   render();
 }
 $('#hand').onclick=e=>{const c=e.target.closest('.card[data-id]');if(c)toggleSel(c.dataset.id)};
@@ -525,7 +542,7 @@ function start(){
     p.faceUpCards=sortHand(best.slice());
     p.handCards=sortHand(p.handCards.filter(c=>!best.includes(c)));
   });
-  if(cfg.loser!=null&&cfg.loser<S.players.length){const L=S.players[cfg.loser],all=L.handCards.concat(L.faceUpCards),ix=shuffle(all.slice()).slice(0,3);L.faceUpCards=sortHand(ix.slice());L.handCards=sortHand(all.filter(c=>!ix.includes(c)));if(cfg.loser===0){S.state='wait';setTimeout(()=>$('#loserov').classList.add('show'),900)}}
+  if(cfg.loser!=null&&cfg.loser<S.players.length){const L=S.players[cfg.loser],all=L.handCards.concat(L.faceUpCards),ix=shuffle(all.slice()).slice(0,3);L.faceUpCards=sortHand(ix.slice());L.handCards=sortHand(all.filter(c=>!ix.includes(c)));if(cfg.loser===0){S.state='wait';setTimeout(()=>{$('#loserov').classList.add('show');S.loserT=setTimeout(()=>$('#loserOk').onclick(),5000)},900)}}
   show('game');
   say('בחר 3 קלפים גלויים');setTimeout(dealFx,60);music(true);
   render();
@@ -611,7 +628,7 @@ try{const sa=localStorage.getItem('sh_av');if(sa!=null)cfg.av=+sa}catch(e){}
 function buildAv(){$('#avRow').innerHTML=AVS.map((a,i)=>'<button class="alt avb'+((cfg.av||0)===i?' on':'')+'" data-i="'+i+'">'+avSVG(i,34)+'</button>').join('')}
 $('#avRow').onclick=e=>{const b=e.target.closest('button[data-i]');if(b){cfg.av=+b.dataset.i;try{localStorage.setItem('sh_av',cfg.av)}catch(x){}buildAv()}};
 buildAv();
-function comboRank(p){if(!(p.handCards.length>=1&&!S.draw.length&&p.faceUpCards.length))return null;const r0=p.handCards[0].rank;return p.handCards.every(c=>c.rank===r0)?(r0==='JOKER'?'ANY':r0):null}
+function comboRank(p){if(!(p.handCards.length>=1&&!S.draw.length&&p.faceUpCards.length))return null;const nj=p.handCards.filter(c=>c.rank!=='JOKER');if(!nj.length)return 'ANY';const r0=nj[0].rank;return nj.every(c=>c.rank===r0)?r0:null}
 function glowF(p,f){const r=comboRank(p);return !!r&&p.isHuman&&(r==='ANY'||f.rank===r)&&p.handCards.some(c=>S.sel.includes(c.id))}
 function beginPlay(){if(S.state!=='wait')return;S.chosen=[];S.state='playing';S.cur=pickStarter();say('הפסדת במשחק הקודם: הקלפים הגלויים נבחרו אקראית. מתחיל: '+S.players[S.cur].name);render();scheduleTurn(1000)}
 function doStick(ctx,c){const p=ctx.p,i=p.handCards.indexOf(c);if(i<0)return;const fr=centerOf(p,c);p.handCards.splice(i,1);S.pile.push(c);ctx.stuck.push(c);fly([c],fr);if(topRun()>=4)ctx.burn=true}
@@ -639,7 +656,7 @@ $('#trayBtn').onclick=()=>{drawTray();$('#tray').classList.add('show')};
 $('#trayCards').onclick=e=>{const c=e.target.closest('.card[data-id]');if(c){toggleSel(c.dataset.id);drawTray()}};
 $('#trayPlay').onclick=()=>{$('#playBtn').onclick();$('#tray').classList.remove('show')};
 $('#trayClose').onclick=()=>$('#tray').classList.remove('show');
-$('#loserOk').onclick=()=>{$('#loserov').classList.remove('show');beginPlay()};
+$('#loserOk').onclick=()=>{clearTimeout(S.loserT);$('#loserov').classList.remove('show');beginPlay()};
 let VOL={fx:.8,mu:.4};
 try{const v=JSON.parse(localStorage.getItem('sh_vol')||'null');if(v)VOL=Object.assign(VOL,v)}catch(e){}
 function saveVol(){try{localStorage.setItem('sh_vol',JSON.stringify(VOL))}catch(e){}}
@@ -700,6 +717,101 @@ function netJoin(code){
 $('#newRoom').onclick=netHost;
 $('#join').onclick=()=>netJoin($('#joinCode').value.trim().toUpperCase());
 $('#copy').onclick=async()=>{const t=$('#roomLink').value||cfg.room||'';if(!t){stt('צור חדר קודם');return}try{await navigator.clipboard.writeText(t);stt('הקישור הועתק')}catch(e){try{$('#roomLink').select();document.execCommand('copy');stt('הקישור הועתק')}catch(x){stt('העתק ידנית: '+t)}}};
+const LB={seats:[],n:3,chat:[],banned:{},ban:[]};
+const BN=['דנה','אורי','נועה','איתי','מיכל','עידו','רוני','שירן'];
+function tok(){try{let t=localStorage.getItem('sh_tok');if(!t){t=Math.random().toString(36).slice(2);localStorage.setItem('sh_tok',t)}return t}catch(e){return 'x'+Math.random()}}
+function me(){return{name:($('#nm').value.trim()||cfg.name||'שחקן').slice(0,14),avi:cfg.av||0,g:cfg.gender||'m',tok:tok()}}
+function lobbyBroadcast(){bcast({t:'lobby',seats:LB.seats,n:LB.n,ban:LB.ban});drawRoom()}
+function addChat(n,txt){LB.chat.push({n:n,txt:txt});if(LB.chat.length>60)LB.chat.shift();if(NET.role==='host')bcast({t:'chat',n:n,txt:txt});drawChat()}
+function lobbyHost(){
+  if(typeof Peer==='undefined'){stt('חיבור אונליין לא זמין (ספריית PeerJS לא נטענה)');return}
+  if(NET.peer){try{NET.peer.destroy()}catch(e){}}
+  const code=newCode();cfg.room=code;NET.role='host';NET.conns=[];LB.chat=[];LB.banned={};LB.ban=[];LB.n=cfg.n;
+  const p=new Peer('shithead-'+code);NET.peer=p;
+  p.on('open',()=>{const m=me();LB.seats=[{type:'human',id:p.id,name:m.name,avi:m.avi,g:m.g,tok:m.tok}];for(let i=1;i<LB.n;i++)LB.seats.push({type:'empty'});showRoom();lobbyBroadcast();showRmLink()});
+  p.on('connection',c=>{c.on('data',m=>hostMsg(c,m));c.on('close',()=>dropConn(c))});
+  p.on('error',e=>stt('שגיאת חיבור: '+e.type));
+}
+function hostMsg(c,m){
+  if(!m)return;
+  if(m.t==='hello'){
+    if(LB.banned[m.tok]){c.send({t:'banned'});setTimeout(()=>{try{c.close()}catch(e){}},300);return}
+    const i=LB.seats.findIndex(s=>s.type==='empty');
+    if(i<0){c.send({t:'full'});setTimeout(()=>{try{c.close()}catch(e){}},300);return}
+    LB.seats[i]={type:'human',id:c.peer,name:m.name,avi:m.avi,g:m.g,tok:m.tok};
+    if(!NET.conns.includes(c))NET.conns.push(c);
+    c.send({t:'hist',chat:LB.chat.slice(-30)});
+    addChat('המערכת',m.name+' הצטרף/ה לחדר');lobbyBroadcast();
+  }
+  if(m.t==='chat'){const s=LB.seats.find(x=>x.id===c.peer);if(s)addChat(s.name,String(m.txt||'').slice(0,140))}
+}
+function dropConn(c){NET.conns=NET.conns.filter(x=>x!==c);const i=LB.seats.findIndex(s=>s.id===c.peer);if(i>0){const nm=LB.seats[i].name;LB.seats[i]={type:'empty'};addChat('המערכת',nm+' עזב/ה את החדר');lobbyBroadcast()}}
+function setBan(){LB.ban=Object.keys(LB.banned).map(k=>({tok:k,name:LB.banned[k]}))}
+function kick(i){const s=LB.seats[i];if(!s||s.type!=='human'||i===0)return;const c=NET.conns.find(x=>x.peer===s.id);LB.banned[s.tok]=s.name;setBan();if(c){try{c.send({t:'kicked'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},300);NET.conns=NET.conns.filter(x=>x!==c)}LB.seats[i]={type:'empty'};addChat('המערכת',s.name+' הוסר/ה מהחדר');lobbyBroadcast()}
+function unban(t){delete LB.banned[t];setBan();lobbyBroadcast()}
+function addBot(i){const used=LB.seats.map(s=>s.name);const nm=BN.find(x=>!used.includes(x))||'בוט';LB.seats[i]={type:'bot',name:nm,avi:Math.floor(Math.random()*8),g:['דנה','נועה','מיכל','שירן','רוני'].includes(nm)?'f':'m'};lobbyBroadcast()}
+function rmBot(i){LB.seats[i]={type:'empty'};lobbyBroadcast()}
+function setSeats(n){const hu=LB.seats.filter(s=>s.type==='human').length;if(n<hu)return;while(LB.seats.length<n)LB.seats.push({type:'empty'});while(LB.seats.length>n){let j=-1;for(let k=LB.seats.length-1;k>0;k--){if(LB.seats[k].type!=='human'){j=k;break}}if(j<0)return;LB.seats.splice(j,1)}LB.n=n;cfg.n=n;lobbyBroadcast()}
+function lobbyJoin(code){
+  if(typeof Peer==='undefined'){stt('חיבור אונליין לא זמין (ספריית PeerJS לא נטענה)');return}
+  if(!/^[A-Z0-9]{5}$/.test(code)){stt('קוד לא תקין – נדרשים 5 תווים');return}
+  if(NET.peer){try{NET.peer.destroy()}catch(e){}}
+  NET.role='guest';cfg.room=code;LB.chat=[];
+  const p=new Peer();NET.peer=p;
+  p.on('open',()=>{
+    const c=p.connect('shithead-'+code,{reliable:true});NET.host=c;
+    c.on('open',()=>{c.send(Object.assign({t:'hello'},me()));stt('מחובר, ממתין לאישור המארח...')});
+    c.on('data',m=>{
+      if(!m)return;
+      if(m.t==='lobby'){LB.seats=m.seats;LB.n=m.n;LB.ban=m.ban||[];if(!$('#room').classList.contains('show'))showRoom();drawRoom()}
+      if(m.t==='hist'){LB.chat=m.chat||[];drawChat()}
+      if(m.t==='chat'){LB.chat.push({n:m.n,txt:m.txt});drawChat()}
+      if(m.t==='full')stt('החדר מלא');
+      if(m.t==='banned')stt('המארח חסם אותך מהחדר הזה');
+      if(m.t==='kicked')leaveRoom('המארח הסיר אותך מהחדר');
+    });
+    c.on('close',()=>{if($('#room').classList.contains('show'))leaveRoom('החיבור למארח נותק')});
+  });
+  p.on('error',e=>stt('שגיאת חיבור: '+e.type));
+}
+function showRoom(){show('room');drawRoom();drawChat()}
+function leaveRoom(msg){try{if(NET.peer)NET.peer.destroy()}catch(e){}NET.peer=null;NET.role=null;NET.conns=[];show('lobby');stt(msg||'יצאת מהחדר')}
+function shareText(){return 'בוא/י לשחק איתי SHIT HEAD! קוד חדר: '+cfg.room+' '+rmLinkUrl()}
+function rmLinkUrl(){return location.origin+location.pathname+'?room='+cfg.room}
+function showRmLink(){$('#rmLink').value=rmLinkUrl();$('#rmQR').innerHTML='';if(typeof QRCode!=='undefined'){try{new QRCode($('#rmQR'),{text:rmLinkUrl(),width:110,height:110})}catch(e){}}}
+function drawRoom(){
+  const host=NET.role==='host';
+  $('#rmCode').textContent=cfg.room||'';
+  $('#rmHostBox').hidden=!host;
+  const filled=LB.seats.filter(s=>s.type!=='empty').length,full=filled===LB.seats.length&&LB.seats.length>=2;
+  $('#rmStat').textContent=full?'כולם הצטרפו ✓':'ממתינים לשחקנים ('+filled+' מתוך '+LB.seats.length+')';
+  $('#rmSeats').innerHTML=LB.seats.map((s,i)=>{
+    if(s.type==='human')return '<div class="seatc"><span class="l">'+avSVG(s.avi,28)+' '+esc(s.name)+(i===0?' (מארח)':'')+'</span>'+(host&&i>0?'<button class="alt" data-k="'+i+'">הסר</button>':'')+'</div>';
+    if(s.type==='bot')return '<div class="seatc"><span class="l">🤖 '+esc(s.name)+' (בוט)</span>'+(host?'<button class="alt" data-rb="'+i+'">הסר בוט</button>':'')+'</div>';
+    return '<div class="seatc"><span class="l small">ממתין לשחקן…</span>'+(host?'<button class="alt" data-ab="'+i+'">הוסף בוט</button>':'')+'</div>';
+  }).join('');
+  $('#rmBan').innerHTML=host&&LB.ban.length?'<div class="small">הוסרו:</div>'+LB.ban.map(b=>'<div class="seatc"><span>'+esc(b.name)+'</span><button class="alt" data-u="'+b.tok+'">אפשר חזרה</button></div>').join(''):'';
+  $('#rmN').innerHTML=host?[2,3,4].map(n=>'<button class="alt'+(LB.seats.length===n?' on':'')+'" data-n="'+n+'" style="padding:.2em .8em">'+n+'</button>').join(''):'';
+  $('#rmStart').hidden=!host;$('#rmStart').disabled=!full;
+  $('#rmNote').textContent=host?(full?'אפשר להתחיל. המשחק המשותף יתווסף בשלב הבא.':'ההתחלה זמינה רק כשהעמדות מלאות (שחקנים או בוטים באישורך).'):'ממתינים למארח שיתחיל את המשחק.';
+}
+function drawChat(){const l=$('#chatLog');l.innerHTML=LB.chat.map(m=>'<div><b>'+esc(m.n)+':</b> '+esc(m.txt)+'</div>').join('');l.scrollTop=l.scrollHeight}
+function sendChat(t){t=(t||'').trim();if(!t)return;if(NET.role==='host')addChat(me().name,t);else if(NET.host&&NET.host.open)NET.host.send({t:'chat',txt:t})}
+$('#chatQ').innerHTML=['בואו נתחיל','רגע, מיד חוזר','ניצחתי!','בראבו','יפה שיחקת','שחק שוב?'].map(t=>'<button class="alt" data-q="'+t+'">'+t+'</button>').join('');
+$('#chatQ').onclick=e=>{const b=e.target.closest('button[data-q]');if(b)sendChat(b.dataset.q)};
+$('#chatSend').onclick=()=>{sendChat($('#chatIn').value);$('#chatIn').value=''};
+$('#chatIn').onkeydown=e=>{if(e.key==='Enter'){sendChat($('#chatIn').value);$('#chatIn').value=''}};
+$('#rmSeats').onclick=e=>{const b=e.target.closest('button');if(!b||NET.role!=='host')return;if(b.dataset.k)kick(+b.dataset.k);if(b.dataset.ab)addBot(+b.dataset.ab);if(b.dataset.rb)rmBot(+b.dataset.rb)};
+$('#rmBan').onclick=e=>{const b=e.target.closest('button[data-u]');if(b&&NET.role==='host')unban(b.dataset.u)};
+$('#rmN').onclick=e=>{const b=e.target.closest('button[data-n]');if(b&&NET.role==='host')setSeats(+b.dataset.n)};
+$('#rmLeave').onclick=()=>leaveRoom('יצאת מהחדר');
+$('#rmStart').onclick=()=>{$('#rmNote').textContent='המשחק המשותף יתווסף בשלב הבא.'};
+$('#shWa').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent(shareText()),'_blank')};
+$('#shSms').onclick=()=>{location.href='sms:?&body='+encodeURIComponent(shareText())};
+$('#shNat').onclick=()=>{if(navigator.share){navigator.share({text:shareText(),url:rmLinkUrl()}).catch(()=>{})}else{$('#shCp').onclick()}};
+$('#shCp').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());$('#rmNote').textContent='הקישור הועתק'}catch(e){try{$('#rmLink').select();document.execCommand('copy');$('#rmNote').textContent='הקישור הועתק'}catch(x){$('#rmNote').textContent='העתק ידנית את השדה העליון'}}};
+$('#newRoom').onclick=lobbyHost;
+$('#join').onclick=()=>lobbyJoin($('#joinCode').value.trim().toUpperCase());
 try{const q=new URLSearchParams(location.search).get('room');if(q){setMode('online');$('#joinCode').value=q.toUpperCase();stt('נפתח קישור הזמנה. הקלד שם ולחץ הצטרף')}}catch(e){}
 try{const sv=localStorage.getItem('sh_name');if(sv)$('#nm').value=sv}catch(e){}
 buildSeg();
