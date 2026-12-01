@@ -159,6 +159,15 @@ html,body,button,input{font-family:Assistant,Heebo,system-ui,sans-serif}
 #trayCards .card{--w:clamp(46px,13.5vw,68px);cursor:pointer}
 #overMsg .ttl{font-family:Heebo,sans-serif}
 #cnt{display:flex;gap:6px}#cnt[hidden]{display:none}
+.mini .card{--w:var(--mw)}
+.badge{position:relative}
+.badge::after{content:'';position:absolute;inset:-6px;border-radius:14px;border:3px dotted #ffd76a;animation:bulb 1s steps(2) infinite;pointer-events:none}
+@keyframes bulb{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}
+#intro::before{content:'';position:absolute;inset:0;background:conic-gradient(from 0deg at 50% 60%,transparent 0 40deg,#f2c14e22 50deg,transparent 60deg 160deg,#d3122b22 170deg,transparent 180deg 290deg,#f2c14e22 300deg,transparent 310deg);animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.note{position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:200;background:#7a1015;color:#fff;border:2px solid #f2c14e;border-radius:14px;padding:10px 18px;font-weight:800;box-shadow:0 8px 30px #000a;animation:nt 4.5s forwards;text-align:center;max-width:90vw}
+@keyframes nt{0%{opacity:0;top:10%}10%{opacity:1;top:18%}85%{opacity:1}100%{opacity:0}}
+#stack{overflow:visible}
 #room{align-items:center;gap:8px;padding:8px;overflow-y:auto}
 #chatLog{height:110px;overflow-y:auto;text-align:right;font-size:13px;line-height:1.45}
 .seatc{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 8px;border:1px solid #f2c14e33;border-radius:12px;margin-bottom:4px;font-size:14px}
@@ -322,7 +331,7 @@ function turnStart(){
   const p=S.players[S.cur];
   if(p.isOut){S.cur=nextAlive(p);return turnStart()}
   S.sel=[];render();
-  if(p.isHuman){snd('turn');return}
+  if(p.isHuman){if(p===S.players[0])snd('turn');return}
   const ph=phaseOf(p);
   if(ph==='none'){S.cur=nextAlive(p);return scheduleTurn(300)}
   if(ph==='blind'){return doPlay(p,[p.blindCards[Math.floor(Math.random()*p.blindCards.length)]],'blind')}
@@ -333,7 +342,7 @@ function turnStart(){
   doPlay(p,lg.filter(c=>c.rank===r),'play');
 }
 function centerOf(p,card){
-  let e=p.isHuman?document.querySelector('[data-id="'+card.id+'"]'):$('#seat-'+p.seatIndex);
+  let e=(ONL.on?p===S.players[0]:p.isHuman)?document.querySelector('[data-id="'+card.id+'"]'):$('#seat-'+p.seatIndex);
   if(!e)e=$('#me');
   const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};
 }
@@ -360,6 +369,7 @@ function doPlay(p,cards,kind,as){
   cards.forEach(c=>{if(c.rank==='JOKER')c.as=as||'10'});
   const ph=kind==='blind'?'blind':kind==='cut'?'hand':phaseOf(p);
   const arr=ph==='blind'?p.blindCards:ph==='face'?p.faceUpCards:p.handCards;
+  (S.log=S.log||[]).push('['+({blind:'מוסתר',face:'גלוי',hand:'יד'})[ph]+'] '+p.name+': '+cards.map(lab).join(' ')+' | יד:'+p.handCards.length+' גלויים:'+p.faceUpCards.length+' מוסתרים:'+p.blindCards.length);
   cards.forEach(c=>{const i=arr.indexOf(c);if(i>=0)arr.splice(i,1);else{const j=p.faceUpCards.indexOf(c);if(j>=0)p.faceUpCards.splice(j,1)}});
   const legal=kind==='blind'?(cards[0].rank==='JOKER'||canPlayRank(cards[0].rank)):true;
   S.pile.push(...cards);
@@ -376,7 +386,7 @@ function finishPlay(ctx){
   const type=kind==='cut'?'התפרצות':kind==='blind'?'קלף מוסתר':cards.length>1?'הנחה משותפת':'הנחה רגילה';
   let msg=p.name+': '+cards.map(lab).join(' ')+' ('+type+(drawn?', משיכה מהקופה: '+drawn:'')+(stuck.length?', הדבקה: '+stuck.map(lab).join(' '):'')+')';
   if(burn){msg+=' 🔥 שריפה – '+(r==='10'?lab(cards[0]):'רביעייה של '+r);S.burned+=S.pile.length;S.pile=[];setTimeout(flame,300)}
-  if(!p.handCards.length&&!p.faceUpCards.length&&!p.blindCards.length){p.isOut=true;p.place=S.players.filter(q=>q.isOut).length;if(p.isHuman)confetti();if(S.first==null)S.first=p.seatIndex;msg+=' ✅ '+p.name+' '+gv(p,'יצא','יצאה','יצא/ה')+' מהמשחק'}
+  if(!p.handCards.length&&!p.faceUpCards.length&&!p.blindCards.length){p.isOut=true;p.place=S.players.filter(q=>q.isOut).length;if(p===S.players[0])confetti();if(S.first==null)S.first=p.seatIndex;msg+=' ✅ '+p.name+' '+gv(p,'יצא','יצאה','יצא/ה')+' מהמשחק'}
   const alive=S.players.filter(q=>!q.isOut);
   if(alive.length<=1){
     S.state='over';S.tok++;S.win=null;cfg.next=S.first;
@@ -481,10 +491,10 @@ function render(){
   const ci=S.win&&!S.win.waived&&cutInfo(hum);
   $('#cutBtn').hidden=!ci;$('#waiveBtn').hidden=!ci;$('#contBtn').hidden=true;$('#wtag').hidden=!S.win;
   if(ci&&S.barId!==S.win.t){S.barId=S.win.t;const b=$('#bar');b.style.animation='none';void b.offsetWidth;b.style.animation='drain '+S.win.dur+'ms linear forwards'}
-  const sk0=S.stk,showBig=!!sk0||!!ci;
+  const sk0=(S.stk&&(S.stk.mine!==undefined?S.stk.mine:S.stk.ctx.p===S.players[0]))?S.stk:null,showBig=!!sk0||!!ci;
   $('#big').hidden=!showBig;$('#cnt').hidden=!S.cntOpen;$('#trayBtn').hidden=!(hum.handCards.length>6&&(mt||!!ci));$('#ffBtn').hidden=!(S.state==='playing'&&hum.isOut&&!S.ff);
   if(showBig){$('#bigBtn').innerHTML=sk0?'הדבק<small>'+sk0.card.label+'</small>':'התפרץ!';const bid=sk0?sk0.t:S.win.t;if(S.bigId!==bid){S.bigId=bid;S.cntOpen=0;const bb=$('#bigBar');bb.style.animation='none';void bb.offsetWidth;bb.style.animation='drain '+(sk0?5000:S.win.dur)+'ms linear forwards'}}
-  $('#choose').classList.toggle('show',S.state==='choose');
+  $('#choose').classList.toggle('show',S.state==='choose'&&!S.players[0].faceUpCards.length);
   $('#chHand').innerHTML=hum.handCards.map(c=>cardEl(c,S.chosen.includes(c.id)?'sel':'')).join('');
   $('#chOk').disabled=S.chosen.length!==3;
   $('#over').classList.toggle('show',S.state==='over');
@@ -673,7 +683,7 @@ $('#rulesBody').innerHTML=$('#rulesBody').innerHTML;
 $('#bigSkip').onclick=()=>{if(S.stk)resStk(false,S.stk.t);else $('#waiveBtn').onclick()};
 function buildSet(){
   const L=[['spades','♠ פיק'],['clubs','♣ תלתן'],['hearts','♥ לב'],['diamonds','♦ יהלום']];
-  $('#setBody').innerHTML='<div class="small">עוצמת אפקטים</div><input type="range" id="vFx" min="0" max="100" value="'+Math.round(VOL.fx*100)+'" style="padding:0"><div class="small">עוצמת מוזיקה</div><input type="range" id="vMu" min="0" max="100" value="'+Math.round(VOL.mu*100)+'" style="padding:0"><div class="small">רמת קושי של הבוטים</div><div class="row">'+['קל','רגיל','קשה'].map((t,i)=>'<button class="alt'+(cfg.diff===i?' on':'')+'" data-d="'+i+'">'+t+'</button>').join('')+'</div><div class="small">צבע כל סמל בקלפים</div>'+L.map(l=>'<div class="row" style="justify-content:space-between"><span>'+l[1]+'</span><input type="color" data-s="'+l[0]+'" value="'+SC[l[0]]+'" style="width:56px;height:34px;padding:0"></div>').join('')+'<div class="row"><button class="alt" id="scReset">איפוס צבעים</button></div>';
+  $('#setBody').innerHTML='<div class="row"><button class="alt" id="setMute">'+(muted?'🔇 צליל כבוי':'🔊 צליל פועל')+'</button></div><div class="small">עוצמת אפקטים</div><input type="range" id="vFx" min="0" max="100" value="'+Math.round(VOL.fx*100)+'" style="padding:0"><div class="small">עוצמת מוזיקה</div><input type="range" id="vMu" min="0" max="100" value="'+Math.round(VOL.mu*100)+'" style="padding:0"><div class="small">רמת קושי של הבוטים</div><div class="row">'+['קל','רגיל','קשה'].map((t,i)=>'<button class="alt'+(cfg.diff===i?' on':'')+'" data-d="'+i+'">'+t+'</button>').join('')+'</div><div class="small">צבע כל סמל בקלפים</div>'+L.map(l=>'<div class="row" style="justify-content:space-between"><span>'+l[1]+'</span><input type="color" data-s="'+l[0]+'" value="'+SC[l[0]]+'" style="width:56px;height:34px;padding:0"></div>').join('')+'<div class="row"><button class="alt" id="scReset">איפוס צבעים</button></div>';
   $('#setBody').oninput=e=>{if(e.target.id==='vFx'){VOL.fx=e.target.value/100;saveVol();return}if(e.target.id==='vMu'){VOL.mu=e.target.value/100;saveVol();music(!muted&&S.state!=='lobby');return}const i=e.target.closest('input[data-s]');if(i){SC[i.dataset.s]=i.value;try{localStorage.setItem('sh_sc',JSON.stringify(SC))}catch(x){}if(S.state!=='lobby')render()}};
   $('#scReset').onclick=()=>{SC={spades:'#1c1c1c',clubs:'#1c1c1c',hearts:'#c8102e',diamonds:'#c8102e'};try{localStorage.removeItem('sh_sc')}catch(x){}buildSet();if(S.state!=='lobby')render()};
 }
@@ -812,6 +822,134 @@ $('#shNat').onclick=()=>{if(navigator.share){navigator.share({text:shareText(),u
 $('#shCp').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());$('#rmNote').textContent='הקישור הועתק'}catch(e){try{$('#rmLink').select();document.execCommand('copy');$('#rmNote').textContent='הקישור הועתק'}catch(x){$('#rmNote').textContent='העתק ידנית את השדה העליון'}}};
 $('#newRoom').onclick=lobbyHost;
 $('#join').onclick=()=>lobbyJoin($('#joinCode').value.trim().toUpperCase());
+const ONL={on:false,host:false,t:null,over:0};
+const _render=render;
+render=function(){_render();bcastSnap()};
+const _dp=doPlay;
+doPlay=function(p,cards,kind,as){if(ONL.on&&!ONL.host){NET.host.send({t:'act',k:kind==='cut'?'cut':'play',kind:kind,ids:cards.map(c=>c.id),as:as});S.sel=[];return}return _dp.apply(this,arguments)};
+const _pk=pickUp;
+pickUp=function(p,pre){if(ONL.on&&!ONL.host){NET.host.send({t:'act',k:'pick'});return}return _pk.apply(this,arguments)};
+const _rs=resStk;
+resStk=function(yes,t){if(ONL.on&&!ONL.host){NET.host.send({t:'act',k:'stick',yes:!!yes});return}return _rs.apply(this,arguments)};
+function mkSnap(f){
+  const n=S.players.length,rot=a=>a.slice(f).concat(a.slice(0,f)),rs=x=>x==null?x:(x-f+n)%n;
+  const pl=rot(S.players.map(p=>({id:p.id,name:p.name,isHuman:p.isHuman,handCards:p.handCards,faceUpCards:p.faceUpCards,blindCards:p.blindCards,isOut:p.isOut,isShitHead:p.isShitHead,avi:p.avi,av:p.av,g:p.g,place:p.place,peer:p.peer})));
+  pl.forEach((p,i)=>{p.seatIndex=i});
+  return{state:S.state,players:pl,draw:S.draw,pile:S.pile,cur:rs(S.cur),lastP:rs(S.lastP),first:rs(S.first),burned:S.burned,win:S.win?{t:S.win.t,start:S.win.start,dur:S.win.dur,waived:!!(S.win.wv&&S.win.wv[f])}:null,stk:S.stk?{t:S.stk.t,card:{label:S.stk.card.label},mine:S.stk.ctx.p.seatIndex===f}:null,last:S.last,log:(S.log||[]).slice(-30)};
+}
+function bcastSnap(){
+  if(!ONL.on||!ONL.host)return;
+  clearTimeout(ONL.t);
+  ONL.t=setTimeout(()=>{NET.conns.forEach(c=>{const seat=S.players.findIndex(p=>p.peer===c.peer);if(seat<0)return;try{c.send({t:'snap',s:mkSnap(seat)})}catch(e){}})},60);
+}
+function onSnap(s){
+  const keep={sel:S.sel||[],chosen:S.chosen||[],cntOpen:S.cntOpen,pickArm:S.pickArm,bigId:S.bigId,barId:S.barId},lastMsg=S.last;
+  S=Object.assign(s,keep,{tok:0});
+  if(s.last&&s.last!==lastMsg){const b=$('#banner');b.textContent=s.last;b.classList.remove('fl');void b.offsetWidth;b.classList.add('fl')}
+  _render();
+  if(S.state==='over'&&!ONL.over){ONL.over=1;endFx(S.players.find(p=>p.isShitHead)||S.players[0])}
+  if(S.state!=='over')ONL.over=0;
+}
+function showNote(t){const d=document.createElement('div');d.className='note';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),4600)}
+function startOnline(){
+  if(NET.role!=='host'||LB.seats.some(s=>s.type==='empty'))return;
+  const deck=shuffle(mkDeck());
+  S={state:'choose',players:[],draw:[],pile:[],cur:0,tok:(S.tok||0)+1,sel:[],chosen:[],burned:0,log:[]};
+  cfg.n=LB.seats.length;
+  LB.seats.forEach((s,i)=>{const p={id:'p'+i,name:s.name,isHuman:s.type==='human',seatIndex:i,handCards:[],faceUpCards:[],blindCards:[],isOut:false,isShitHead:false,avi:s.avi,av:'😎',g:s.g,peer:s.id};p.blindCards=deck.splice(0,3);p.handCards=sortHand(deck.splice(0,6));S.players.push(p)});
+  S.draw=deck;
+  S.players.forEach(p=>{if(!p.isHuman){const best=p.handCards.slice().sort((a,b)=>P(b.rank)-P(a.rank)).slice(0,3);p.faceUpCards=sortHand(best.slice());p.handCards=sortHand(p.handCards.filter(c=>!best.includes(c)))}});
+  ONL.on=true;ONL.host=true;ONL.over=0;
+  bcast({t:'go'});
+  show('game');say('בחרו 3 קלפים גלויים');render();setTimeout(dealFx,60);music(true);
+}
+function hostChoose(seat,ids){
+  const p=S.players[seat];if(!p||p.faceUpCards.length||S.state!=='choose'||ids.length!==3)return;
+  const pick=p.handCards.filter(c=>ids.includes(c.id));if(pick.length!==3)return;
+  p.faceUpCards=sortHand(pick.slice());p.handCards=sortHand(p.handCards.filter(c=>!pick.includes(c)));
+  if(S.players.every(q=>q.faceUpCards.length===3)){S.state='playing';S.cur=pickStarter();say('המשחק התחיל! מתחיל: '+S.players[S.cur].name);render();scheduleTurn(1000);return}
+  render();
+}
+function hostWaive(seat){
+  const w=S.win;if(!w)return;w.wv=w.wv||{};w.wv[seat]=1;
+  if(S.players.filter(q=>q.isHuman&&cutInfo(q)).every(q=>w.wv[q.seatIndex])){const t=w.t;setTimeout(()=>closeWin(t),Math.max(0,w.start+1050-Date.now()))}
+  render();
+}
+function hostAct(c,m){
+  if(!ONL.on||!m)return;
+  const seat=S.players.findIndex(p=>p.peer===c.peer);if(seat<0)return;
+  const p=S.players[seat];if(!p.isHuman)return;
+  const all=p.handCards.concat(p.faceUpCards,p.blindCards);
+  const find=ids=>(Array.isArray(ids)?ids:[]).slice(0,5).map(id=>all.find(x=>x.id===id)).filter(Boolean);
+  if(m.k==='choose')return hostChoose(seat,Array.isArray(m.ids)?m.ids:[]);
+  if(S.state!=='playing')return;
+  if(m.k==='stick'){if(S.stk&&S.stk.ctx.p===p)resStk(!!m.yes,S.stk.t);return}
+  if(m.k==='waive'){hostWaive(seat);return}
+  if(S.stk)return;
+  if(m.k==='pick'){if(S.cur===seat&&!S.win&&S.pile.length&&phaseOf(p)!=='blind')pickUp(p,'');return}
+  if(m.k==='play'){
+    if(S.cur!==seat||S.win)return;
+    const cards=find(m.ids);if(!cards.length)return;
+    if(m.kind==='blind'){if(phaseOf(p)==='blind'&&p.blindCards.includes(cards[0])){const bc=cards[0];doPlay(p,[bc],'blind',bc.rank==='JOKER'?(m.as||'10'):undefined)}return}
+    const ph=phaseOf(p),pool=ph==='hand'?p.handCards:ph==='face'?p.faceUpCards:[],combo=ph==='hand'&&!S.draw.length;
+    if(!cards.every(x=>pool.includes(x)||(combo&&p.faceUpCards.includes(x))))return;
+    const nj=cards.filter(x=>x.rank!=='JOKER');
+    if(cards.length>4||!nj.every(x=>x.rank===nj[0].rank))return;
+    const as=nj.length?nj[0].rank:m.as;
+    if(!as||!canPlayRank(as))return;
+    doPlay(p,cards,'play',as);return;
+  }
+  if(m.k==='cut'){
+    if(!S.win)return;
+    const i=cutInfo(p);if(!i)return;
+    const cards=find(m.ids);
+    if(!cards.length||!cards.every(x=>x.rank===i.rank)||cards.length<i.min||cards.length>i.max)return;
+    doPlay(p,cards,'cut');
+  }
+}
+function botTakeover(p){
+  p.isHuman=false;const nm=p.name;p.name=nm+' (בוט)';
+  const msg=nm+' עזב/ה את המשחק והוחלף/ה בבוט';
+  showNote(msg);bcast({t:'note',txt:msg});
+  if(S.state==='choose'&&!p.faceUpCards.length){const best=p.handCards.slice().sort((a,b)=>P(b.rank)-P(a.rank)).slice(0,3);hostChoose(p.seatIndex,best.map(c=>c.id));return}
+  if(S.stk&&S.stk.ctx.p===p){resStk(false,S.stk.t);return}
+  if(S.state==='playing'&&S.cur===p.seatIndex&&!S.win&&!S.stk)scheduleTurn(300);
+  render();
+}
+function dropConn(c){
+  NET.conns=NET.conns.filter(x=>x!==c);
+  if(ONL.on){const p=S.players.find(q=>q.peer===c.peer);if(p&&p.isHuman)botTakeover(p);return}
+  const i=LB.seats.findIndex(s=>s.id===c.peer);
+  if(i>0){const nm=LB.seats[i].name;LB.seats[i]={type:'empty'};addChat('המערכת',nm+' עזב/ה את החדר');lobbyBroadcast()}
+}
+function showRoom(){if(ONL.on)return;show('room');drawRoom();drawChat()}
+const _hm=hostMsg;
+hostMsg=function(c,m){if(m&&m.t==='act'){hostAct(c,m);return}return _hm.apply(this,arguments)};
+function gMsg(m){
+  if(!m)return;
+  if(m.t==='go'){ONL.on=true;ONL.host=false;ONL.over=0;S.players=[];show('game');music(true)}
+  if(m.t==='snap'&&ONL.on)onSnap(m.s);
+  if(m.t==='note')showNote(m.txt);
+}
+function gClose(){if(ONL.on){showNote('המארח התנתק והמשחק נעצר');setTimeout(()=>{ONL.on=false;leaveRoom('המארח התנתק')},3500)}}
+setInterval(()=>{if(NET.host&&!NET.host._g){NET.host._g=1;NET.host.on('data',gMsg);NET.host.on('close',gClose)}},300);
+$('#rmStart').onclick=()=>startOnline();
+const _wv=$('#waiveBtn').onclick;
+$('#waiveBtn').onclick=()=>{if(ONL.on){if(!S.win)return;S.win.waived=1;if(ONL.host)hostWaive(0);else NET.host.send({t:'act',k:'waive'});render();return}_wv()};
+const _ok=$('#chOk').onclick;
+$('#chOk').onclick=()=>{if(ONL.on){const ids=S.chosen.slice();if(ids.length!==3)return;if(ONL.host)hostChoose(0,ids);else NET.host.send({t:'act',k:'choose',ids:ids});S.chosen=[];render();return}_ok()};
+$('#setBody').addEventListener('click',e=>{if(e.target.closest('#setMute')){$('#muteBtn').onclick();buildSet()}});
+function praise(h){
+  const sh=S.players.find(p=>p.isShitHead),left=sh?sh.handCards.length+sh.faceUpCards.length+sh.blindCards.length:0,big=left>=9;
+  const K=G3('קרעת','קרעת','קרעת');
+  const W=['שלטת בשולחן מההתחלה ועד הסוף','ידיים של זהב! הקלפים הלכו אחריך','מלך אמיתי יודע מתי לשרוף 🔥','השולחן הזה שלך. במילים אחרות: '+G3('הופעת וניצחת','הופעת וניצחת','הופעת וניצחת'),'בראבו, ניצחונות משכנעים כמו השאר לא רואים בחייהם'],
+    WB=['ואלה '+K+' אותם!! הם עדיין מחפשים את הקלפים שהפסידו','הפרש ענק: האחרון נשאר עם '+left+' קלפים ביד','ניצחון בנקואאוט. השולחן רעד ממך'],
+    S2=['כמעט הכתר! עוד סיבוב אחד','משחק חזק, ממש על הקצה','מקום שני עם סגנון. הפעם הבאה זה הזהב','שיחקת חכם, רק הזמן לא היה איתך'],
+    S3=['סיבוב טוב, יש לך מה לשפר','יצאת בכבוד, בפעם הבאה תעלה','עדיין הרבה קלפים בקופה שמחכים לך בסיבוב הבא'];
+  if(cfg.pv==='L'&&h.place===1)return 'מהתחתית לפסגה! זה סיפור קאמבק 👑';
+  const a=h.place===1?(big?WB:W):h.place===2?S2:S3;
+  return a[Math.floor(Math.random()*a.length)];
+}
 try{const q=new URLSearchParams(location.search).get('room');if(q){setMode('online');$('#joinCode').value=q.toUpperCase();stt('נפתח קישור הזמנה. הקלד שם ולחץ הצטרף')}}catch(e){}
 try{const sv=localStorage.getItem('sh_name');if(sv)$('#nm').value=sv}catch(e){}
 buildSeg();
