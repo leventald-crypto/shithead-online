@@ -793,7 +793,8 @@ function drawRoom(){
   const host=NET.role==='host';
   $('#rmCode').textContent=cfg.room||'';
   $('#rmHostBox').hidden=!host;
-  const filled=LB.seats.filter(s=>s.type!=='empty').length,full=filled===LB.seats.length&&LB.seats.length>=2;
+  const filled=LB.seats.filter(s=>s.type!=='empty').length;
+  const full=LB.seats.length>=2&&LB.seats.every((s,i)=>s.type==='bot'||(s.type==='human'&&(i===0||NET.conns.some(c=>c.peer===s.id&&c.open))));
   $('#rmStat').textContent=full?'כולם הצטרפו ✓':'ממתינים לשחקנים ('+filled+' מתוך '+LB.seats.length+')';
   $('#rmSeats').innerHTML=LB.seats.map((s,i)=>{
     if(s.type==='human')return '<div class="seatc"><span class="l">'+avSVG(s.avi,28)+' '+esc(s.name)+(i===0?' (מארח)':'')+'</span>'+(host&&i>0?'<button class="alt" data-k="'+i+'">הסר</button>':'')+'</div>';
@@ -803,7 +804,7 @@ function drawRoom(){
   $('#rmBan').innerHTML=host&&LB.ban.length?'<div class="small">הוסרו:</div>'+LB.ban.map(b=>'<div class="seatc"><span>'+esc(b.name)+'</span><button class="alt" data-u="'+b.tok+'">אפשר חזרה</button></div>').join(''):'';
   $('#rmN').innerHTML=host?[2,3,4].map(n=>'<button class="alt'+(LB.seats.length===n?' on':'')+'" data-n="'+n+'" style="padding:.2em .8em">'+n+'</button>').join(''):'';
   $('#rmStart').hidden=!host;$('#rmStart').disabled=!full;
-  $('#rmNote').textContent=host?(full?'אפשר להתחיל. המשחק המשותף יתווסף בשלב הבא.':'ההתחלה זמינה רק כשהעמדות מלאות (שחקנים או בוטים באישורך).'):'ממתינים למארח שיתחיל את המשחק.';
+  $('#rmNote').textContent=host?(full?'כל השחקנים מחוברים! אפשר להתחיל.':'ההודעה תופיע כשכל השחקנים יתחברו (אפשר גם להוסיף בוטים).'):'ממתינים למארח שיתחיל את המשחק.';
 }
 function drawChat(){const l=$('#chatLog');l.innerHTML=LB.chat.map(m=>'<div><b>'+esc(m.n)+':</b> '+esc(m.txt)+'</div>').join('');l.scrollTop=l.scrollHeight}
 function sendChat(t){t=(t||'').trim();if(!t)return;if(NET.role==='host')addChat(me().name,t);else if(NET.host&&NET.host.open)NET.host.send({t:'chat',txt:t})}
