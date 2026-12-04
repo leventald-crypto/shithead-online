@@ -185,6 +185,12 @@ body[data-back=k] .card.back{background:radial-gradient(circle,#f2c14e 0 9%,tran
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 @keyframes flick{0%,19%,21%,60%,100%{opacity:1}20%,22%,61%{opacity:.35}}
 #intro .logo{animation:logo 1s .5s both,flick 3s 1.6s}
+.avw.act{animation:turnp .9s infinite;box-shadow:0 0 0 4px #3cff8f,0 0 22px 6px #3cff8f}
+@keyframes turnp{50%{box-shadow:0 0 0 7px #9dffc4,0 0 36px 14px #3cff8f}}
+.seat.turn::before{content:'תורו ▼';position:absolute;top:-20px;left:50%;transform:translateX(-50%);background:#3cff8f;color:#052e16;font-weight:800;font-size:11px;padding:1px 9px;border-radius:9px;animation:blink 1s infinite;white-space:nowrap;z-index:5}
+@keyframes blink{50%{opacity:.35}}
+#meName.turn{background:#3cff8f;color:#052e16;font-weight:800;animation:blink 1s infinite;box-shadow:0 0 16px #3cff8f}
+#pickBtn.need{background:linear-gradient(#ff8a8a,#d3122b);color:#fff;animation:turnp .9s infinite;box-shadow:0 0 0 4px #ff6b6b,0 0 20px 6px #ff3b3b}
 #stack{overflow:visible}
 #room{align-items:center;gap:8px;padding:8px;overflow-y:auto}
 #chatLog{height:110px;overflow-y:auto;text-align:right;font-size:13px;line-height:1.45}
@@ -505,7 +511,10 @@ function render(){
   $('#stack').classList.toggle('act',mt&&(ph==='face'||ph==='blind'));
   $('#hand').innerHTML=hum.handCards.map(c=>cardEl(c,(S.sel.includes(c.id)?'sel ':'')+((mt&&ph==='hand'&&c.rank!=='JOKER'&&!canPlayRank(c.rank))?'dim':''))).join('');
   $('#meName').textContent=hum.isOut?(hum.place?PLC[hum.place-1]||'מקום '+hum.place:'יצאת')+' – '+hum.name+' 🎉':hum.name+(mt?' – תורך: '+(ph==='hand'?G3('בחר','בחרי','בחר/י')+' קלפים מהיד':ph==='face'?G3('בחר','בחרי','בחר/י')+' קלף גלוי':G3('בחר','בחרי','בחר/י')+' קלף מוסתר'):'');
-  $('#meName').insertAdjacentHTML('afterbegin',avSVG(hum.avi,22)+' ');
+  $('#meName').insertAdjacentHTML('afterbegin',avSVG(hum.avi,22)+' ');$('#meName').classList.toggle('turn',!!mt);
+  const stuck=!!(mt&&(ph==='hand'||ph==='face')&&S.pile.length&&!legalCards(hum).length);
+  if(stuck){$('#meName').textContent=' אין לך מהלך חוקי. צריך להרים את הערמה';$('#meName').insertAdjacentHTML('afterbegin',avSVG(hum.avi,22))}
+  $('#pickBtn').classList.toggle('need',stuck);
   $('#playBtn').disabled=!(mt&&canPlaySel());
   $('#pickBtn').disabled=!(mt&&(ph==='hand'||ph==='face')&&S.pile.length>0);$('#pickBtn').textContent=S.pickArm?'בטוח? לחץ שוב':'הרם ערמה';
   const ci=S.win&&!S.win.waived&&cutInfo(hum);
@@ -550,7 +559,7 @@ function openRules(){$('#rules').classList.add('show')}
 $('#rulesBtn').onclick=openRules;$('#rulesLobby').onclick=openRules;
 $('#rulesClose').onclick=()=>$('#rules').classList.remove('show');
 
-function start(){
+function start(){ONL.on=false;ONL.host=false;
   S.tok++;
   cfg.name=($('#nm').value.trim()||'שחקן').slice(0,14);try{localStorage.setItem('sh_name',($('#nm').value.trim()).slice(0,14))}catch(e){}
   if(cfg.mode==='online'&&!cfg.room)newRoom();
@@ -877,7 +886,7 @@ function startOnline(){
   const deck=shuffle(mkDeck());
   S={state:'choose',players:[],draw:[],pile:[],cur:0,tok:(S.tok||0)+1,sel:[],chosen:[],burned:0,log:[]};
   cfg.n=LB.seats.length;
-  LB.seats.forEach((s,i)=>{const p={id:'p'+i,name:s.name,isHuman:s.type==='human',seatIndex:i,handCards:[],faceUpCards:[],blindCards:[],isOut:false,isShitHead:false,avi:s.avi,av:'😎',g:s.g,peer:s.id};p.blindCards=deck.splice(0,3);p.handCards=sortHand(deck.splice(0,6));S.players.push(p)});
+  LB.seats.forEach((s,i)=>{const p={id:'p'+i,name:s.name,isHuman:s.type==='human'&&(i===0||NET.conns.some(c=>c.peer===s.id&&c.open)),seatIndex:i,handCards:[],faceUpCards:[],blindCards:[],isOut:false,isShitHead:false,avi:s.avi,av:'😎',g:s.g,peer:s.id};p.blindCards=deck.splice(0,3);p.handCards=sortHand(deck.splice(0,6));S.players.push(p)});
   S.draw=deck;
   S.players.forEach(p=>{if(!p.isHuman){const best=p.handCards.slice().sort((a,b)=>P(b.rank)-P(a.rank)).slice(0,3);p.faceUpCards=sortHand(best.slice());p.handCards=sortHand(p.handCards.filter(c=>!best.includes(c)))}});
   ONL.on=true;ONL.host=true;ONL.over=0;
@@ -1040,6 +1049,12 @@ endFx=function(sh){_ef(sh);try{podium()}catch(e){}};
 function podium(){const pl=S.players.slice().sort((a,b)=>(a.place||99)-(b.place||99)),H=[60,46,36,26],ord=[1,0,2,3].filter(i=>pl[i]);$('#overMsg').insertAdjacentHTML('afterbegin','<div class="pod">'+ord.map(i=>{const p=pl[i],sh=p.isShitHead;return '<div class="c">'+avSVG(p.avi,34)+'<div>'+esc(p.name)+'</div><div class="b" style="height:'+H[i]+'px;'+(sh?'background:#7a1015;color:#fff':'')+'">'+(sh?'🚽':(i+1))+'</div></div>'}).join('')+'</div>')}
 $('#rmCopy').onclick=async()=>{try{await navigator.clipboard.writeText(cfg.room||'');$('#rmNote').textContent='הקוד הועתק'}catch(e){$('#rmNote').textContent='הקוד: '+cfg.room}};
 (function(){const it=$('#intro');if(!it)return;const cl=['#d3122b','#2563eb','#16a34a','#111','#f2c14e'];for(let i=0;i<16;i++){const c=document.createElement('i');c.className='chip';c.style.cssText='left:'+(Math.random()*96)+'%;animation-delay:'+(Math.random()*1.6)+'s;background:'+cl[i%5];it.appendChild(c)}})();
+const _ag=$('#again').onclick;
+$('#again').onclick=()=>{if(ONL.on){if(ONL.host)startOnline();else showNote('ממתינים למארח שיתחיל משחק חדש');return}_ag()};
+const _tl=$('#toLobby').onclick;
+$('#toLobby').onclick=()=>{if(ONL.on){ONL.on=false;leaveRoom('יצאת מהמשחק')}else _tl()};
+const _qb=$('#quitBtn').onclick;
+$('#quitBtn').onclick=()=>{if(ONL.on){ONL.on=false;leaveRoom('יצאת מהמשחק')}else _qb()};
 try{const q=new URLSearchParams(location.search).get('room');if(q){setMode('online');$('#joinCode').value=q.toUpperCase();stt('נפתח קישור הזמנה. הקלד שם ולחץ הצטרף')}}catch(e){}
 try{const sv=localStorage.getItem('sh_name');if(sv)$('#nm').value=sv}catch(e){}
 buildSeg();
