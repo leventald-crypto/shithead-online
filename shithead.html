@@ -199,6 +199,9 @@ body[data-back=k] .card.back{background:radial-gradient(circle,#f2c14e 0 9%,tran
 @keyframes snk{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(30px) rotate(25deg);opacity:.3}}
 .flush{display:inline-block;animation:fls 1.4s ease-in infinite}
 @keyframes fls{0%{transform:rotate(0) scale(1)}100%{transform:rotate(540deg) scale(.2)}}
+.modal{overflow-y:auto !important;max-height:90dvh}
+#setov .modal{padding-bottom:0}
+#setov .modal>div:last-child{position:sticky;bottom:0;background:#0d2a1c;padding:10px 0;z-index:3}
 .avw.act{animation:turnp .9s infinite;box-shadow:0 0 0 4px #3cff8f,0 0 22px 6px #3cff8f}
 @keyframes turnp{50%{box-shadow:0 0 0 7px #9dffc4,0 0 36px 14px #3cff8f}}
 .seat.turn::before{content:'תורו ▼';position:absolute;top:-20px;left:50%;transform:translateX(-50%);background:#3cff8f;color:#052e16;font-weight:800;font-size:11px;padding:1px 9px;border-radius:9px;animation:blink 1s infinite;white-space:nowrap;z-index:5}
@@ -319,7 +322,7 @@ function srcOf(p){const ph=phaseOf(p);return ph==='hand'?p.handCards:ph==='face'
 function legalCards(p){return srcOf(p).filter(c=>c.rank==='JOKER'||canPlayRank(c.rank))}
 function nextAlive(p){const n=S.players.length;let i=p.seatIndex;for(let k=0;k<n;k++){i=(i+1)%n;if(!S.players[i].isOut)return i}return p.seatIndex}
 function cutInfo(p){
- if(S.state!=='playing'||p.isOut||S.cur===p.seatIndex||S.lastP===p.seatIndex||!cutSrc(p).length)return null;
+ if(S.state!=='playing'||p.isOut||S.lastP===p.seatIndex||!cutSrc(p).length)return null;
  if(!S.pile.length){const m=cutSrc(p).filter(c=>c.rank==='4');return m.length?{rank:'4',min:1,max:m.length,cards:m}:null}
  const t=S.pile[S.pile.length-1],r=topRun();
  if(r>=4)return null;
@@ -345,7 +348,7 @@ function say(m){S.last=m;(S.log=S.log||[]).push(m);const b=$('#banner');b.textCo
 function scheduleTurn(){
  const t=++S.tok;
 if(S.ff){S.win={t:t,start:Date.now(),dur:0};setTimeout(()=>closeWin(t),25);render();return}
- const el=S.players.filter(q=>cutInfo(q)),hm=el.some(q=>q.isHuman);
+ const el=S.players.filter(q=>cutInfo(q)),hm=el.some(q=>q.isHuman&&q.seatIndex!==S.cur);
  const dur=hm?5000:1000+Math.random()*1000;
  S.win={t:t,start:Date.now(),dur:dur};
  el.filter(q=>!q.isHuman).forEach(q=>{
@@ -745,27 +748,27 @@ function netHost(){
   if(typeof Peer==='undefined'){stt('חיבור אונליין לא זמין (ספריית PeerJS לא נטענה)');return}
   if(NET.peer){try{NET.peer.destroy()}catch(e){}}
   const code=newCode();cfg.room=code;$('#roomCode').value=code;NET.role='host';NET.conns=[];NET.roster=[];
-  const p=new Peer('shithead-'+code);NET.peer=p;
+  const p=new Peer('shithead-'+code,{config:ICE_CFG});NET.peer=p;p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
   p.on('open',()=>{NET.roster=[Object.assign({id:p.id},rosterMe())];drawRoster();showLink();stt('החדר '+code+' פתוח. מחכים לשחקנים')});
   p.on('connection',c=>{
     c.on('data',m=>{if(m&&m.t==='hello'){if(NET.roster.length>=cfg.n){c.send({t:'full'});return}NET.conns.push(c);NET.roster.push({id:c.peer,name:m.name,avi:m.avi,g:m.g});bcast({t:'roster',list:NET.roster,n:cfg.n});drawRoster();stt(m.name+' הצטרף לחדר')}});
     c.on('close',()=>{NET.conns=NET.conns.filter(x=>x!==c);const gone=NET.roster.find(r=>r.id===c.peer);NET.roster=NET.roster.filter(r=>r.id!==c.peer);bcast({t:'roster',list:NET.roster,n:cfg.n});drawRoster();stt((gone?gone.name:'שחקן')+' התנתק')});
   });
-  p.on('error',e=>stt('שגיאת חיבור: '+e.type));
+  p.on('error',peerErr);
 }
 function netJoin(code){
   if(typeof Peer==='undefined'){stt('חיבור אונליין לא זמין (ספריית PeerJS לא נטענה)');return}
   if(!/^[A-Z0-9]{5}$/.test(code)){stt('קוד לא תקין – נדרשים 5 תווים');return}
   if(NET.peer){try{NET.peer.destroy()}catch(e){}}
   NET.role='guest';cfg.room=code;$('#roomCode').value=code;
-  const p=new Peer();NET.peer=p;
+  const p=new Peer(undefined,{config:ICE_CFG});NET.peer=p;p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
   p.on('open',()=>{
-    const c=p.connect('shithead-'+code,{reliable:true});NET.host=c;
+    const c=p.connect('shithead-'+code,{reliable:true});NET.host=c;setTimeout(()=>{if(!c.open)stt('לא הצלחנו להתחבר לחדר. בדוק את הקוד ושהמארח פתוח, ונסה שוב. אם זה חוזר, ייתכן שהרשת חוסמת חיבור ישיר')},12000);
     c.on('open',()=>{c.send(Object.assign({t:'hello'},rosterMe()));stt('מחובר לחדר '+code+'. ממתינים למארח')});
     c.on('data',m=>{if(!m)return;if(m.t==='roster'){NET.roster=m.list;if(m.n)cfg.n=m.n;drawRoster()}if(m.t==='full')stt('החדר מלא')});
     c.on('close',()=>stt('החיבור למארח נותק'));
   });
-  p.on('error',e=>stt('שגיאת חיבור: '+e.type));
+  p.on('error',peerErr);
 }
 $('#newRoom').onclick=netHost;
 $('#join').onclick=()=>netJoin($('#joinCode').value.trim().toUpperCase());
@@ -780,10 +783,10 @@ function lobbyHost(){
   if(typeof Peer==='undefined'){stt('חיבור אונליין לא זמין (ספריית PeerJS לא נטענה)');return}
   if(NET.peer){try{NET.peer.destroy()}catch(e){}}
   const code=newCode();cfg.room=code;NET.role='host';NET.conns=[];LB.chat=[];LB.banned={};LB.ban=[];LB.n=cfg.n;
-  const p=new Peer('shithead-'+code);NET.peer=p;
+  const p=new Peer('shithead-'+code,{config:ICE_CFG});NET.peer=p;p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
   p.on('open',()=>{const m=me();LB.seats=[{type:'human',id:p.id,name:m.name,avi:m.avi,g:m.g,tok:m.tok}];for(let i=1;i<LB.n;i++)LB.seats.push({type:'empty'});showRoom();lobbyBroadcast();showRmLink()});
   p.on('connection',c=>{c.on('data',m=>hostMsg(c,m));c.on('close',()=>dropConn(c))});
-  p.on('error',e=>stt('שגיאת חיבור: '+e.type));
+  p.on('error',peerErr);
 }
 function hostMsg(c,m){
   if(!m)return;
@@ -810,9 +813,9 @@ function lobbyJoin(code){
   if(!/^[A-Z0-9]{5}$/.test(code)){stt('קוד לא תקין – נדרשים 5 תווים');return}
   if(NET.peer){try{NET.peer.destroy()}catch(e){}}
   NET.role='guest';cfg.room=code;LB.chat=[];
-  const p=new Peer();NET.peer=p;
+  const p=new Peer(undefined,{config:ICE_CFG});NET.peer=p;p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
   p.on('open',()=>{
-    const c=p.connect('shithead-'+code,{reliable:true});NET.host=c;
+    const c=p.connect('shithead-'+code,{reliable:true});NET.host=c;setTimeout(()=>{if(!c.open)stt('לא הצלחנו להתחבר לחדר. בדוק את הקוד ושהמארח פתוח, ונסה שוב. אם זה חוזר, ייתכן שהרשת חוסמת חיבור ישיר')},12000);
     c.on('open',()=>{c.send(Object.assign({t:'hello'},me()));stt('מחובר, ממתין לאישור המארח...')});
     c.on('data',m=>{
       if(!m)return;
@@ -825,7 +828,7 @@ function lobbyJoin(code){
     });
     c.on('close',()=>{if($('#room').classList.contains('show'))leaveRoom('החיבור למארח נותק')});
   });
-  p.on('error',e=>stt('שגיאת חיבור: '+e.type));
+  p.on('error',peerErr);
 }
 function showRoom(){show('room');drawRoom();drawChat()}
 function leaveRoom(msg){try{if(NET.peer)NET.peer.destroy()}catch(e){}NET.peer=null;NET.role=null;NET.conns=[];show('lobby');stt(msg||'יצאת מהחדר')}
@@ -1131,6 +1134,9 @@ function endNew(sh){
   try{pk(T.fx)()}catch(e){}
 }
 endFx=function(sh){endNew(sh);try{podium()}catch(e){}};
+const ICE_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]};
+function peerErr(e){const t=e&&e.type,M={'peer-unavailable':'החדר לא נמצא. בדוק את הקוד ושהמארח פתוח','network':'אין חיבור לשרת ההתחברות. בדוק אינטרנט ונסה שוב','server-error':'שרת ההתחברות לא זמין כרגע. נסה שוב בעוד רגע','socket-error':'שרת ההתחברות לא זמין כרגע. נסה שוב','socket-closed':'החיבור לשרת נסגר. נסה שוב','webrtc':'הרשת חוסמת חיבור ישיר. נסה רשת אחרת או נתוני סלולר','unavailable-id':'הקוד תפוס. פתח חדר מחדש'};stt(M[t]||('שגיאת חיבור: '+t))}
+$('#setClose').textContent='אישור וסגירה';
 try{const q=new URLSearchParams(location.search).get('room');if(q){setMode('online');$('#joinCode').value=q.toUpperCase();stt('נפתח קישור הזמנה. הקלד שם ולחץ הצטרף')}}catch(e){}
 try{const sv=localStorage.getItem('sh_name');if(sv)$('#nm').value=sv}catch(e){}
 buildSeg();
